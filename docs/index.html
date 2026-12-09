@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кружево — доска объявлений в Telegram Mini App с модерацией и оплатой Stars</title>
+<meta name="description" content="Демо-проект: доска объявлений внутри Telegram. Лента и поиск, подача с фото, модерация с автофлагами, pHash-дублями и ИИ, кнопки модератора в боте, продвижение за Telegram Stars.">
+<meta property="og:title" content="Кружево — доска объявлений в Telegram Mini App">
+<meta property="og:description" content="Лента, подача с фото, модерация в админке и в боте, продвижение за Telegram Stars. React + FastAPI + aiogram.">
+<meta property="og:image" content="github/social-preview.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23b5452f'/><circle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='2.4'/><circle cx='16' cy='16' r='2.4' fill='white'/></svg>">
+<style>
+@font-face{font-family:M;font-weight:400;font-display:swap;src:url(assets/fonts/Manrope-Regular.ttf)}
+@font-face{font-family:M;font-weight:600;font-display:swap;src:url(assets/fonts/Manrope-SemiBold.ttf)}
+@font-face{font-family:M;font-weight:700;font-display:swap;src:url(assets/fonts/Manrope-Bold.ttf)}
+@font-face{font-family:M;font-weight:800;font-display:swap;src:url(assets/fonts/Manrope-ExtraBold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--tx:#2b2420;--mut:#6d6158;--line:#eadfd4;--acc:#b5452f;--acc2:#8f3322;--soft:#fbeae3;--ok:#1f7a35;--okbg:#e3f4e6;--warn:#8a5a00;--warnbg:#fff1d6;--bad:#b42318;--badbg:#fde4e1;--bg:#f6f1ea;--navy:#1d1512}
+html{scroll-behavior:smooth}
+body{font:400 17px/1.6 M,system-ui,sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.kick{display:inline-flex;align-items:center;gap:10px;font:800 13px M;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.kick:before{content:'';width:26px;height:2px;background:currentColor;border-radius:2px}
+h1{font:800 clamp(36px,5vw,58px)/1.06 M;letter-spacing:-.03em}
+h2{font:800 clamp(28px,3.4vw,40px)/1.14 M;letter-spacing:-.025em;margin:12px 0 16px}
+h3{font:800 19px/1.3 M;margin-bottom:6px}
+.lead{font-size:19px;color:var(--mut);max-width:780px}
+section{padding:88px 0}
+section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:7px 14px;border-radius:99px;font:700 14.5px M;background:#fff;border:1px solid var(--line)}
+code,pre{font:500 14.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+p code,li code,td code{white-space:nowrap;background:#f3e6dc;border-radius:5px;padding:1px 6px;font-size:14px}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font:800 12.5px M}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}.t-acc{background:var(--soft);color:var(--acc)}
+/* hero */
+.hero{background:var(--navy);color:#f6ece6;position:relative;overflow:hidden;padding:0 0 110px}
+.hero:before{content:'';position:absolute;inset:0;background:radial-gradient(900px 600px at 100% -10%,rgba(181,69,47,.6),transparent 70%),radial-gradient(600px 420px at -10% 120%,rgba(245,158,11,.14),transparent 70%)}
+.hero>*{position:relative}
+nav{display:flex;align-items:center;justify-content:space-between;padding:26px 0 56px}
+.brand{display:flex;align-items:center;gap:12px;font:800 21px M;color:#fff;text-decoration:none}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--acc)}
+nav .links{display:flex;gap:24px;font:700 15px M}
+nav .links a{color:#d6c3b8;text-decoration:none}
+nav .links a:hover{color:#fff}
+.hero .kick{color:#f3a98f}
+.hero-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center}
+.hero .lead{color:#e0cfc5;margin:22px 0 28px}
+.hero .chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#f6ece6}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;font:800 16px M;text-decoration:none}
+.btn.pri{background:var(--acc);color:#fff;box-shadow:0 10px 30px rgba(181,69,47,.5)}
+.btn.sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 30px 80px rgba(60,30,10,.14)}
+.hero .win{border-color:rgba(255,255,255,.14);box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 80px rgba(181,69,47,.3)}
+.bar{height:30px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#f3ece5;border-bottom:1px solid var(--line)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#d8cbbf}
+.bar span{margin-left:10px;font:700 12px M;color:#8a7c72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:-56px;position:relative}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:0 18px 40px rgba(60,30,10,.08)}
+.stat b{display:block;font:800 34px/1.1 M;letter-spacing:-.02em;color:var(--acc)}
+.stat span{font-size:15px;color:var(--mut)}
+/* grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.card p{color:var(--mut);font-size:16px}
+.alt .card{background:var(--bg)}
+.num{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--acc);font:800 16px M;margin-bottom:14px}
+ul.ticks{list-style:none;display:grid;gap:10px;margin-top:18px}
+ul.ticks li{padding-left:30px;position:relative}
+ul.ticks li:before{content:'';position:absolute;left:0;top:5px;width:18px;height:18px;border-radius:6px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.6 2.5L13 6.5' fill='none' stroke='%23b5452f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+/* phones */
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.phones figure{width:240px}
+.phones img{border-radius:30px;box-shadow:0 24px 60px rgba(60,30,10,.22),0 0 0 1px rgba(0,0,0,.05)}
+.phones figcaption{margin-top:12px;text-align:center;font:700 15px M}
+.phones figcaption span{display:block;font:400 14px M;color:var(--mut);margin-top:2px}
+.ph2{display:flex;gap:20px;justify-content:center}
+.ph2 img{width:240px;border-radius:30px;box-shadow:0 24px 60px rgba(60,30,10,.22),0 0 0 1px rgba(0,0,0,.05)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.step{padding:22px 20px;border-right:1px solid var(--line)}
+.step:last-child{border-right:0}
+.step small{font:800 12px M;letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+.step h3{margin-top:6px}
+.step p{font-size:15px;color:var(--mut)}
+/* checks */
+.g2>*,.hero-grid>*,.stats>*,.g3>*{min-width:0}
+ul.ticks.two{grid-template-columns:1fr 1fr;column-gap:30px}
+.check{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:15px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.check p{font-size:15.5px;color:var(--mut)}
+.check b{display:block;font-weight:700;color:var(--tx)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:16px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:13px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:800 13px M;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);background:#faf5f0}
+td.r,th.r{text-align:right;white-space:nowrap}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:34px}
+.shots figcaption{margin-top:10px;font-size:15px;color:var(--mut)}
+.note{margin-top:18px;padding:14px 18px;border-radius:12px;background:var(--warnbg);color:#5c4100;font-size:15.5px}
+pre{background:var(--navy);color:#f3e3da;border-radius:14px;padding:20px 22px;overflow:auto}
+pre .c{color:#a08778}
+footer{background:var(--navy);color:#b9a69a;padding:44px 0;font-size:15px}
+footer a{color:#efdcd1}
+@media (max-width:900px){
+ .hero-grid,.g2,.shots{grid-template-columns:1fr}
+ .stats{grid-template-columns:1fr 1fr;gap:12px}
+ .stat{padding:16px}
+ .stat b{font-size:26px}
+ ul.ticks.two{grid-template-columns:1fr}
+ pre{font-size:12.5px}
+ .g3{grid-template-columns:1fr}
+ .pipe{grid-template-columns:1fr}
+ .step{border-right:0;border-bottom:1px solid var(--line)}
+ nav .links{display:none}
+ section{padding:64px 0}
+ .ph2 img{width:46%}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <nav>
+   <a class="brand" href="#"><span class="logo"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="11" cy="11" r="2.2" fill="#fff"/></svg></span>Кружево</a>
+   <div class="links"><a href="#buyer">Лента</a><a href="#master">Подача</a><a href="#moderation">Модерация</a><a href="#stars">Stars</a><a href="#run">Запуск</a></div>
+  </nav>
+  <div class="hero-grid">
+   <div>
+    <span class="kick">Telegram Mini App</span>
+    <h1 style="margin-top:16px">Доска объявлений внутри Telegram</h1>
+    <p class="lead">«Авито» для своего сообщества: лента с поиском, подача с фото прямо из чата, модерация в веб-админке и кнопками в боте, платное продвижение за Telegram Stars. Демо-тема — хендмейд и местные мастера Вологодской области.</p>
+    <div class="chips"><span class="chip">React 19 + TypeScript</span><span class="chip">FastAPI + aiogram 3</span><span class="chip">PostgreSQL FTS</span><span class="chip">S3 presigned</span><span class="chip">Telegram Stars</span></div>
+    <div class="btns"><a class="btn pri" href="https://github.com/SetchatkaGlaza/tmamarket">Код на GitHub</a><a class="btn sec" href="#moderation">Как устроена модерация</a></div>
+   </div>
+   <div class="win"><div class="bar"><i></i><i></i><i></i><span>Демо: Mini App у мастера и группа модераторов — в эмуляторе Telegram</span></div><img src="screenshots/emulator.webp" width="1440" height="980" alt="Эмулятор Telegram с двумя телефонами: лента Mini App и чат модераторов"></div>
+  </div>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="stats">
+  <div class="stat"><b>4 шага</b><span>подача: категория → до 8 фото → описание и цена → предпросмотр</span></div>
+  <div class="stat"><b>6 проверок</b><span>контакты, стоп-слова, дубли фото, ИИ, жалобы, новый автор — до решения модератора</span></div>
+  <div class="stat"><b>30–100 ⭐</b><span>поднятие, выделение на 7 дней, топ категории на 3 дня</span></div>
+  <div class="stat"><b>0 ключей</b><span>для демо: Telegram, S3 и ИИ работают двойниками с тем же API</span></div>
+ </div>
+</div>
+
+<section id="buyer">
+ <div class="wrap">
+  <span class="kick">Покупателю</span>
+  <h2>Всё как в привычном приложении, только внутри Telegram</h2>
+  <p class="lead">Mini App открывается кнопкой в боте и сразу знает пользователя: никакой регистрации. Цвета берутся из темы Telegram, кнопки «Назад» и «Написать мастеру» — нативные.</p>
+  <div class="phones">
+   <figure><img src="screenshots/m_feed.webp" width="520" height="1093" alt="Лента объявлений" loading="lazy"><figcaption>Лента<span>фото, цена, город, метка «топ»</span></figcaption></figure>
+   <figure><img src="screenshots/m_filters.webp" width="520" height="1093" alt="Фильтры" loading="lazy"><figcaption>Фильтры<span>город, цена, наличие, сортировка</span></figcaption></figure>
+   <figure><img src="screenshots/m_card.webp" width="520" height="1093" alt="Карточка объявления" loading="lazy"><figcaption>Карточка<span>галерея, мастер, «Ещё у мастера»</span></figcaption></figure>
+   <figure><img src="screenshots/m_feed_dark.webp" width="520" height="1093" alt="Тёмная тема" loading="lazy"><figcaption>Тёмная тема<span>подстраивается под Telegram</span></figcaption></figure>
+  </div>
+  <ul class="ticks two" style="max-width:900px;margin:40px auto 0">
+   <li>Поиск понимает словоформы: «пледы» найдёт «плед». В PostgreSQL — <code>to_tsvector('russian')</code> с GIN-индексом.</li>
+   <li>«Написать мастеру» открывает личный чат продавца в Telegram — сделка идёт напрямую.</li>
+   <li>Избранное, жалоба с причиной, «поделиться» ссылкой на объявление.</li>
+   <li>Сохранённый поиск: бот присылает новинки по нему каждые 15 минут.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="alt" id="master">
+ <div class="wrap g2">
+  <div>
+   <span class="kick">Мастеру</span>
+   <h2>Подача за минуту — и подсказки ещё до модерации</h2>
+   <p class="lead">Ошибки, из-за которых объявление отклонят, видны прямо в форме. Мастер исправляет их сам, модератор получает меньше мусора.</p>
+   <ul class="ticks">
+    <li>До 8 фото: сжимаются в телефоне и уходят напрямую в S3 по presigned-ссылке, сервер не гоняет мегабайты.</li>
+    <li>На сервере — поворот по EXIF, WebP 1280 px и превью 400 px для ленты.</li>
+    <li>Телефон, ссылка или «пишите в WhatsApp» в тексте подсвечиваются: контакт и так доступен кнопкой.</li>
+    <li>«Мои объявления»: на модерации, активные, отклонённые с причиной и кнопкой «Исправить», проданные.</li>
+    <li>Решение приходит сообщением от бота.</li>
+   </ul>
+  </div>
+  <div class="ph2">
+   <img src="screenshots/m_wiz_form.webp" width="520" height="1093" alt="Шаг описания с подсказкой о контактах" loading="lazy">
+   <img src="screenshots/m_wiz_preview.webp" width="520" height="1093" alt="Предпросмотр объявления" loading="lazy">
+  </div>
+ </div>
+</section>
+
+<section id="moderation">
+ <div class="wrap">
+  <span class="kick">Модератору</span>
+  <h2>Очередь отсортирована по риску, решает человек</h2>
+  <p class="lead">Каждое объявление проходит автопроверку и получает балл риска. Сверху — то, что стоит посмотреть первым. Чистые объявления проверенных мастеров публикуются сразу.</p>
+  <div class="win" style="margin-top:30px"><div class="bar"><i></i><i></i><i></i><span>Очередь: фото пледа совпало с чужим объявлением</span></div><img src="screenshots/a_queue_dup.webp" width="1440" height="900" alt="Очередь модерации с найденным дублем фото" loading="lazy"></div>
+  <div class="g2" style="margin-top:44px;align-items:start">
+   <div>
+    <div class="check"><span class="tag t-bad">стоп</span><div><b>Контакты в тексте</b><p>Телефоны, почта, ссылки, ники, мессенджеры и даже номер словами.</p></div></div>
+    <div class="check"><span class="tag t-bad">стоп</span><div><b>Украденные фото</b><p>Перцептивный хеш (pHash) находит то же фото после уменьшения, пересжатия и лёгкой подрезки краёв.</p></div></div>
+    <div class="check"><span class="tag t-warn">внимание</span><div><b>Стоп-слова</b><p>«Реплика», «оптом из Китая» — словарь с уровнем и причиной отказа редактируется в админке, сравнение по основам слов.</p></div></div>
+    <div class="check"><span class="tag t-warn">ИИ</span><div><b>Вердикт нейросети</b><p>Текст и до трёх фото: ручная ли работа, та ли категория, что исправить. Около 9 тыс. токенов — порядка 10–20 копеек за объявление на gpt-4o-mini.</p></div></div>
+    <div class="check"><span class="tag t-acc">инфо</span><div><b>Жалобы и новые авторы</b><p>Три жалобы снимают объявление на перепроверку; первое объявление автора всегда идёт через очередь.</p></div></div>
+   </div>
+   <div>
+    <ul class="ticks" style="margin-top:0">
+     <li>Отказ — только с причиной из списка и комментарием: автор увидит его в боте.</li>
+     <li>Горячие клавиши: <code>A</code> одобрить, <code>R</code> отклонить, ↑/↓ — по очереди, ←/→ — по фото.</li>
+     <li>Жалобы, все объявления, пользователи с баном, платежи, журнал действий.</li>
+     <li>ИИ не отклоняет сам: он только сортирует очередь и подсказывает.</li>
+    </ul>
+    <div class="win" style="margin-top:26px"><div class="bar"><i></i><i></i><i></i><span>Правила: стоп-слова и цены продвижения</span></div><img src="screenshots/a_settings.webp" width="1440" height="900" alt="Настройки правил модерации" loading="lazy"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="bot">
+ <div class="wrap g2">
+  <div class="ph2">
+   <img src="screenshots/m_bot.webp" width="520" height="1093" alt="Карточка объявления в группе модераторов" loading="lazy">
+   <img src="screenshots/m_bot_reasons.webp" width="520" height="1093" alt="Выбор причины отказа в боте" loading="lazy">
+  </div>
+  <div>
+   <span class="kick">Без админки</span>
+   <h2>Модерация прямо из Telegram</h2>
+   <p class="lead">Карточка с фото, автофлагами и вердиктом ИИ приходит в группу модераторов или каждому модератору в личку.</p>
+   <ul class="ticks">
+    <li>«Одобрить» — объявление в ленте, автору уходит уведомление.</li>
+    <li>«Отклонить» — выбор причины кнопками, без набора текста.</li>
+    <li>Решение из админки обновляет карточку в чате: два модератора не возьмут одно и то же.</li>
+    <li>«Открыть в админке» — сразу это объявление в очереди.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section id="stars">
+ <div class="wrap">
+  <span class="kick">Монетизация</span>
+  <h2>Продвижение за Telegram Stars</h2>
+  <p class="lead">Оплата открывается нативным окном Telegram. Сервер проверяет счёт в <code>pre_checkout_query</code>, применяет услугу по <code>successful_payment</code>, возврат делается из админки через <code>refundStarPayment</code>.</p>
+  <div class="g2" style="margin-top:30px;align-items:start">
+   <div>
+    <table>
+     <tr><th>Услуга</th><th>Что даёт</th><th class="r">Цена</th></tr>
+     <tr><td>🚀 Поднять в ленте</td><td>первое место в ленте и поиске</td><td class="r">30 ⭐</td></tr>
+     <tr><td>✨ Выделить цветом</td><td>подсветка карточки на 7 дней</td><td class="r">50 ⭐</td></tr>
+     <tr><td>📌 Топ категории</td><td>закреп в своей категории на 3 дня</td><td class="r">100 ⭐</td></tr>
+    </table>
+    <p style="margin-top:14px;font-size:15.5px;color:var(--mut)">Цены меняются в админке. Владельцу приходит около 1,1 ₽ за звезду при выводе через Fragment (от 1000 ⭐, после холда). Выручка и возвраты видны в «Статистике» и «Платежах».</p>
+    <div class="note"><b>Важно для РФ.</b> С апреля 2026 года российские карты не покупают звёзды официально. Если аудитория в России, к звёздам можно добавить оплату через ЮKassa — это отдельная доработка.</div>
+   </div>
+   <div class="ph2">
+    <img src="screenshots/m_promote.webp" width="520" height="1093" alt="Выбор услуги продвижения" loading="lazy">
+    <img src="screenshots/m_stars.webp" width="520" height="1093" alt="Окно оплаты звёздами" loading="lazy">
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="alt">
+ <div class="wrap">
+  <span class="kick">Владельцу</span>
+  <h2>Видно, как работает площадка</h2>
+  <div class="shots">
+   <figure><div class="win"><img src="screenshots/a_stats.webp" width="1440" height="900" alt="Статистика" loading="lazy"></div><figcaption>Статистика: подано и рассмотрено, выручка в звёздах, медиана ожидания модерации, совпадение ИИ с модератором.</figcaption></figure>
+   <figure><div class="win"><img src="screenshots/a_payments.webp" width="1440" height="900" alt="Платежи" loading="lazy"></div><figcaption>Платежи Stars: кто, за что, charge_id и возврат одной кнопкой.</figcaption></figure>
+  </div>
+  <div class="pipe">
+   <div class="step"><small>Шаг 1</small><h3>Тема и поля</h3><p>Категории, города, поля карточки под ваше сообщество.</p></div>
+   <div class="step"><small>Шаг 2</small><h3>Стиль и правила</h3><p>Цвета, тексты бота, стоп-слова, пороги автопубликации.</p></div>
+   <div class="step"><small>Шаг 3</small><h3>Ваши сервисы</h3><p>Бот, хранилище S3, нейросеть, оплата — ключами в <code>.env</code>.</p></div>
+   <div class="step"><small>Шаг 4</small><h3>Запуск</h3><p>Сервер, домен с HTTPS, кнопка Mini App в боте.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="run">
+ <div class="wrap g2" style="align-items:start">
+  <div>
+   <span class="kick">Запуск</span>
+   <h2>Docker одной командой, демо без ключей</h2>
+   <p class="lead">Telegram Bot API (вместе с оплатой Stars), S3 и ИИ поднимаются внутри приложения как двойники с теми же HTTP-протоколами. Для боевого режима достаточно прописать ключи — код не меняется.</p>
+   <ul class="ticks">
+    <li>Подпись <code>initData</code> Telegram проверяется на сервере, админка закрыта токеном.</li>
+    <li>Фото — в любом S3: Selectel, Yandex Object Storage, MinIO, AWS.</li>
+    <li>ИИ — любой OpenAI-совместимый API, по умолчанию Polza AI.</li>
+    <li>SQLite для демо, PostgreSQL 17 + MinIO — профилем <code>prod</code> в compose.</li>
+    <li>38 тестов на Python (в том числе сквозной сценарий через живой API) и тесты интерфейса, CI на GitHub Actions.</li>
+   </ul>
+  </div>
+  <div>
+<pre><span class="c"># демо: эмулятор Telegram, Mini App и админка</span>
+docker compose up -d --build
+<span class="c"># http://localhost:8000        — два телефона в эмуляторе</span>
+<span class="c"># http://localhost:8000/admin/ — модерация</span>
+
+<span class="c"># боевой режим (.env)</span>
+BOT_TOKEN=…            <span class="c"># @BotFather, Stars по нему же</span>
+PUBLIC_URL=https://board.example.ru
+DATABASE_URL=postgresql+asyncpg://kruzhevo:…@db:5432/kruzhevo
+S3_ENDPOINT=https://s3.ru-1.storage.selcloud.ru
+LLM_API_KEY=…
+ADMIN_TOKEN=…            <span class="c"># остальное — docs/DEPLOY.md</span>
+docker compose --profile prod up -d --build</pre>
+   <div class="chips" style="margin-top:22px"><span class="chip">React 19</span><span class="chip">TypeScript</span><span class="chip">Vite 7</span><span class="chip">Telegram WebApp</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">aiogram 3</span><span class="chip">PostgreSQL FTS</span><span class="chip">S3 SigV4</span><span class="chip">Pillow + pHash</span><span class="chip">Telegram Stars</span><span class="chip">Docker</span></div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap" style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">
+  <div>Кружево — демонстрационный проект. Мастера, ники и объявления вымышлены, фото сгенерированы для демо.</div>
+  <div><a href="https://github.com/SetchatkaGlaza/tmamarket">GitHub</a> · MIT · шрифт Manrope (<a href="assets/fonts/OFL.txt">OFL</a>)</div>
+ </div>
+</footer>
+
+</body>
+</html>

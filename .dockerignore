@@ -1,0 +1,10 @@
+.git
+.env
+_gen
+docs
+backend/data
+backend/static
+backend/tests
+**/__pycache__
+web/node_modules
+web/dist
